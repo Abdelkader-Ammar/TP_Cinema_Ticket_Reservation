@@ -45,8 +45,9 @@ Une place est indisponible tant qu'une réservation `pending` ou `confirmed` exi
 | Code | `reservation/controller.py`, `reservation/service.py`, `reservation/data_access.py` |
 | Tests unitaires | `test_reservation.py` : `TestReservationUnit` (8 tests) |
 | Test d'intégration | `test_reservation.py` : `TestReservationIntegration` (scénario nominal réserver puis confirmer) |
+| Test d'intégration du scénario nominal complet | `test_reservation_payment.py` : réserver, payer (UC5), confirmer |
 | Diagrammes | `docs/classes.puml`, `docs/sequence.puml` |
 
 ## Écart connu
 
-L'enchaînement paiement puis confirmation n'est pas encore automatisé dans le code : `handle_payment` (UC5) et `handle_confirm_reservation` (UC3) sont appelés séparément.
+L'enchaînement paiement puis confirmation n'est pas encore une opération unique dans le code : `handle_payment` (UC5) et `handle_confirm_reservation` (UC3) sont appelés l'un après l'autre. Le test `test_reservation_payment.py` vérifie cet enchaînement.

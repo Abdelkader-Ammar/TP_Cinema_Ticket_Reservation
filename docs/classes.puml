@@ -53,7 +53,7 @@ package "Domaine" {
   }
 }
 
-package "Couches implementees (UC3 et UC5)" {
+package "Couches implementees (UC1 a UC6)" {
   class ReservationController {
     + handle_create_reservation(client_id, seance_id, place_number)
     + handle_confirm_reservation(reservation_id)
@@ -91,6 +91,53 @@ package "Couches implementees (UC3 et UC5)" {
     + save(payment_id, amount, status)
     + get(payment_id)
   }
+
+  class FilmController {
+    + handle_list_films()
+    + handle_get_film(film_id)
+  }
+
+  class FilmService {
+    + add_film(titre, duree, genre)
+    + list_films()
+    + get_film(film_id)
+  }
+
+  class FilmRepository {
+    - films : dict
+    + save(titre, duree, genre)
+    + get(film_id)
+    + list_all()
+  }
+
+  class SeanceController {
+    + handle_list_seances(film_id)
+    + handle_get_places_disponibles(seance_id)
+  }
+
+  class SeanceAdminController {
+    + handle_create_seance(role, film_id, date_heure, salle, capacite)
+    + handle_update_seance(role, seance_id, date_heure, salle, capacite)
+    + handle_delete_seance(role, seance_id)
+  }
+
+  class SeanceService {
+    + list_seances(film_id)
+    + get_places_disponibles(seance_id)
+    + create_seance(film_id, date_heure, salle, capacite)
+    + update_seance(seance_id, date_heure, salle, capacite)
+    + delete_seance(seance_id)
+  }
+
+  class SeanceRepository {
+    - seances : dict
+    + save(film_id, date_heure, salle, capacite)
+    + get(seance_id)
+    + get_by_film(film_id)
+    + update(seance_id, date_heure, salle, capacite)
+    + delete(seance_id)
+    + salle_occupee(salle, date_heure, exclude_id)
+  }
 }
 
 Client "1" -- "0..*" Reservation : effectue
@@ -107,4 +154,13 @@ ReservationRepository ..> Reservation : stocke
 PaymentController --> PaymentService : utilise
 PaymentService --> PaymentRepository : utilise
 PaymentRepository ..> Paiement : stocke
+FilmController --> FilmService : utilise
+FilmService --> FilmRepository : utilise
+FilmRepository ..> Film : stocke
+SeanceController --> SeanceService : utilise
+SeanceAdminController --> SeanceService : utilise
+SeanceService --> SeanceRepository : utilise
+SeanceService ..> FilmRepository : verifie le film
+SeanceService ..> ReservationRepository : places prises
+SeanceRepository ..> Seance : stocke
 @enduml
