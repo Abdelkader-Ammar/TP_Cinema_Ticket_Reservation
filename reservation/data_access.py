@@ -45,3 +45,9 @@ class ReservationRepository:
             ):
                 return True
         return False
+
+    def has_active_reservations(self, seance_id):
+        return any(
+            r["seance_id"] == seance_id and r["status"] in ("confirmed", "pending")
+            for r in self.reservations.values()
+        )
