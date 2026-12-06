@@ -1,57 +1,110 @@
 @startuml
-class Film {
-  - idFilm : int
-  - titre : string
-  - duree : int
-  - genre : string
-  + consulterDetails() : string
+title Diagramme de classes - Reservation de tickets de cinema
+
+package "Domaine" {
+  class Film {
+    - idFilm : int
+    - titre : string
+    - duree : int
+    - genre : string
+    + consulterDetails() : string
+  }
+
+  class Seance {
+    - idSeance : int
+    - dateHeure : dateTime
+    - salle : string
+    + getPlacesDisponibles() : list
+  }
+
+  class Place {
+    - idPlace : int
+    - numero : int
+    - rangee : string
+    - estDisponible : boolean
+  }
+
+  class Reservation {
+    - idReservation : int
+    - dateReservation : dateTime
+    - statut : string
+    + confirmer() : void
+    + annuler() : void
+  }
+
+  class Client {
+    - idClient : int
+    - nom : string
+    - email : string
+    + reserverPlace() : void
+    + annulerReservation() : void
+  }
+
+  class Paiement {
+    - idPaiement : int
+    - montant : float
+    - statut : string
+    + effectuerPaiement() : boolean
+  }
+
+  class Administrateur {
+    - idAdmin : int
+    + gererSeances() : void
+  }
 }
 
-class Seance {
-  - idSeance : int
-  - dateHeure : dateTime
-  - salle : string
-  + getPlacesDisponibles() : list
-}
+package "Couches implementees (UC3 et UC5)" {
+  class ReservationController {
+    + handle_create_reservation(client_id, seance_id, place_number)
+    + handle_confirm_reservation(reservation_id)
+    + handle_cancel_reservation(reservation_id)
+    + handle_get_my_reservations(client_id)
+  }
 
-class Place {
-  - idPlace : int
-  - numero : int
-  - rangee : string
-  - estDisponible : boolean
-}
+  class ReservationService {
+    + create_reservation(client_id, seance_id, place_number)
+    + confirm_reservation(reservation_id)
+    + cancel_reservation(reservation_id)
+    + get_reservations_by_client(client_id)
+  }
 
-class Reservation {
-  - idReservation : int
-  - dateReservation : dateTime
-  - statut : string
-  + confirmer() : void
-  + annuler() : void
-}
+  class ReservationRepository {
+    - reservations : dict
+    + save(client_id, seance_id, place_number, status)
+    + get(reservation_id)
+    + get_by_client(client_id)
+    + update_status(reservation_id, status)
+    + delete(reservation_id)
+    + place_is_taken(seance_id, place_number) : boolean
+  }
 
-class Client {
-  - idClient : int
-  - nom : string
-  - email : string
-  + reserverPlace() : void
-  + annulerReservation() : void
-}
+  class PaymentController {
+    + handle_payment(payment_id, amount)
+  }
 
-class Paiement {
-  - idPaiement : int
-  - montant : float
-  - statut : string
-  + effectuerPaiement() : boolean
-}
+  class PaymentService {
+    + process_payment(payment_id, amount)
+  }
 
-class Administrateur {
-  - idAdmin : int
-  + gererSeances() : void
+  class PaymentRepository {
+    - payments : dict
+    + save(payment_id, amount, status)
+    + get(payment_id)
+  }
 }
 
 Client "1" -- "0..*" Reservation : effectue
 Reservation "1" -- "1" Paiement : inclut
+Reservation "0..*" -- "1" Seance : porte sur
+Reservation "0..*" -- "1" Place : reserve
 Seance "1" -- "0..*" Place : contient
 Film "1" -- "0..*" Seance : projette
 Administrateur "1" -- "0..*" Seance : gere
+
+ReservationController --> ReservationService : utilise
+ReservationService --> ReservationRepository : utilise
+ReservationRepository ..> Reservation : stocke
+PaymentController --> PaymentService : utilise
+PaymentService --> PaymentRepository : utilise
+PaymentRepository ..> Paiement : stocke
 @enduml

@@ -1,30 +1,34 @@
 @startuml
-title V-Modele 2TUP - Systeme de reservation de cinema
+title Cycle en Y 2TUP - Systeme de reservation de cinema
 
 skinparam monochrome true
 skinparam shadowing false
-left to right direction
+top to bottom direction
 
-package "Branche Fonctionnelle" {
-  [Vision] --> [UC]
-  [UC] --> [Specs]
-  [Specs] --> [AnalyseRisques]
+package "Branche fonctionnelle" {
+  component "Vision\n(livrable TP1)" as V
+  component "Cas d'utilisation\n(livrable TP1)" as UC
+  component "Analyse des risques\nUC5 paiement = risque no 1" as R
+  V --> UC
+  UC --> R
 }
 
-package "Branche Technique" {
-  [Outils] --> [Contraintes]
-  [Contraintes] --> [Architecture]
+package "Branche technique" {
+  component "Outils\nGit, GitHub, Python, Actions" as O
+  component "Contraintes techniques\nperformance, plateforme,\nsecurite, integration" as C
+  component "Architecture technique\n(livrable TP1)" as A
+  O --> C
+  C --> A
 }
 
-package "Branche Milieu" {
-  [Integration] --> [ImplEtTests]
+package "Branche du milieu" {
+  component "FUSION des deux branches\nconception et integration" as F
+  component "Implementation et tests\n(livrable TP1)" as I
+  component "Revue croisee\n(a faire)" as RC
+  F --> I
+  I --> RC
 }
 
-[AnalyseRisques] -[hidden]-> [Contraintes]
-[ImplEtTests] --> [Fusion]
-
-note left of Vision : Livrables TP1 : Vision, UC
-note right of Architecture : Livrable TP1 : Architecture
-note bottom of ImplEtTests : Livrables TP1 : Tests, Revue croisee
-note right of Fusion : Merge main : UC5-paiement + UC3-reserver-place
+R --> F
+A --> F
 @enduml

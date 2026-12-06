@@ -1,4 +1,4 @@
-# TP Résérvation de tickets pour cinema
+# TP Réservation de tickets pour cinema
 
 ## 1. Vision 
 

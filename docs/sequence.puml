@@ -1,19 +1,47 @@
 @startuml
+title Sequence - UC3 Reserver une place (scenario nominal) avec UC5 Paiement
+
 actor Client
-participant System
-participant Seance
-participant Reservation
-participant Paiement
+participant "ReservationController" as RC
+participant "ReservationService" as RS
+participant "ReservationRepository" as RR
+participant "PaymentController" as PC
+participant "PaymentService" as PS
+participant "PaymentRepository" as PR
 
-Client -> System: consulter les séances
-System -> Seance: getPlacesDisponibles()
-Seance --> System: liste des places
-System --> Client: afficher les places disponibles
+== Etapes 1 a 3 : creer la reservation ==
+Client -> RC: handle_create_reservation(client_id, seance_id, place_number)
+RC -> RS: create_reservation(client_id, seance_id, place_number)
+RS -> RR: place_is_taken(seance_id, place_number)
+alt place libre
+  RR --> RS: False
+  RS -> RR: save(client_id, seance_id, place_number, "pending")
+  RR --> RS: reservation (pending)
+  RS --> RC: reservation (pending)
+else place deja prise
+  RR --> RS: True
+  RS --> RC: {"error": "place_deja_prise"}
+end
+RC --> Client: resultat
 
-Client -> System: réserver une place
-System -> Reservation: créer réservation
-Reservation -> Paiement: effectuer le paiement
-Paiement --> Reservation: confirmation paiement
-Reservation --> System: réservation confirmée
-System --> Client: confirmation réservation
+== Etape 4 : payer (UC5) ==
+Client -> PC: handle_payment(payment_id, amount)
+PC -> PS: process_payment(payment_id, amount)
+PS -> PR: save(payment_id, amount, "completed")
+PS -> PR: get(payment_id)
+PR --> PS: paiement
+PS --> PC: paiement
+PC --> Client: paiement (completed)
+
+== Etapes 5 et 6 : confirmer la reservation ==
+Client -> RC: handle_confirm_reservation(reservation_id)
+RC -> RS: confirm_reservation(reservation_id)
+RS -> RR: get(reservation_id)
+RR --> RS: reservation (pending)
+RS -> RR: update_status(reservation_id, "confirmed")
+RR --> RS: reservation (confirmed)
+RS --> RC: reservation (confirmed)
+RC --> Client: reservation confirmee
+
+note over RC, PC : Le paiement et la confirmation sont appeles separement.\nLeur enchainement automatique reste a implementer.
 @enduml
