@@ -53,12 +53,39 @@ package "Domaine" {
   }
 }
 
-package "Couches implementees (UC1 a UC6)" {
+package "Couches implementees (UC1 a UC6, US-14)" {
   class ReservationController {
-    + handle_create_reservation(client_id, seance_id, place_number)
-    + handle_confirm_reservation(reservation_id)
-    + handle_cancel_reservation(reservation_id)
-    + handle_get_my_reservations(client_id)
+    + handle_create_reservation(token, seance_id, place_number)
+    + handle_confirm_reservation(token, reservation_id)
+    + handle_cancel_reservation(token, reservation_id)
+    + handle_get_my_reservations(token)
+  }
+
+  class AuthController {
+    + handle_register(username, password)
+    + handle_login(username, password)
+    + handle_logout(token)
+  }
+
+  class AuthService {
+    + register(username, password, role)
+    + login(username, password)
+    + get_user_by_token(token)
+    + logout(token)
+  }
+
+  class UserRepository {
+    - users : dict
+    + save(username, password_hash, role)
+    + get(user_id)
+    + get_by_username(username)
+  }
+
+  class SessionRepository {
+    - sessions : dict
+    + save(token, user_id)
+    + get_user_id(token)
+    + delete(token)
   }
 
   class ReservationService {
@@ -149,6 +176,11 @@ Film "1" -- "0..*" Seance : projette
 Administrateur "1" -- "0..*" Seance : gere
 
 ReservationController --> ReservationService : utilise
+ReservationController ..> AuthService : verifie le jeton
+AuthController --> AuthService : utilise
+AuthService --> UserRepository : utilise
+AuthService --> SessionRepository : utilise
+UserRepository ..> Client : stocke
 ReservationService --> ReservationRepository : utilise
 ReservationRepository ..> Reservation : stocke
 PaymentController --> PaymentService : utilise

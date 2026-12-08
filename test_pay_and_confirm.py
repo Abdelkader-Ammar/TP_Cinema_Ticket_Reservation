@@ -1,4 +1,5 @@
 import unittest
+from auth_fixtures import login_client, make_auth_service
 from payment.controller import PaymentController
 from payment.data_access import PaymentRepository
 from payment.service import PaymentService
@@ -14,11 +15,13 @@ class TestPayAndConfirm(unittest.TestCase):
         self.reservation_repository = ReservationRepository()
         self.payment_repository = PaymentRepository()
         reservation_service = ReservationService(self.reservation_repository)
-        self.reservations = ReservationController(reservation_service)
+        self.auth = make_auth_service()
+        self.reservations = ReservationController(reservation_service, self.auth)
+        self.token, _ = login_client(self.auth, "client42")
         self.payments = PaymentController(PaymentService(self.payment_repository, reservation_service))
 
     def test_accepted_payment_confirms_reservation_in_one_operation(self):
-        created = self.reservations.handle_create_reservation(42, 201, 12)
+        created = self.reservations.handle_create_reservation(self.token, 201, 12)
 
         result = self.payments.handle_pay_reservation(created["reservation_id"], 12)
 
@@ -33,7 +36,7 @@ class TestPayAndConfirm(unittest.TestCase):
         self.assertEqual(self.payment_repository.payments, {})
 
     def test_already_confirmed_reservation_is_not_paid_twice(self):
-        created = self.reservations.handle_create_reservation(42, 201, 12)
+        created = self.reservations.handle_create_reservation(self.token, 201, 12)
         self.payments.handle_pay_reservation(created["reservation_id"], 12)
 
         second = self.payments.handle_pay_reservation(created["reservation_id"], 12)
@@ -42,7 +45,7 @@ class TestPayAndConfirm(unittest.TestCase):
         self.assertEqual(len(self.payment_repository.payments), 1)
 
     def test_invalid_amount_leaves_reservation_pending(self):
-        created = self.reservations.handle_create_reservation(42, 201, 12)
+        created = self.reservations.handle_create_reservation(self.token, 201, 12)
 
         result = self.payments.handle_pay_reservation(created["reservation_id"], 0)
 
@@ -51,8 +54,8 @@ class TestPayAndConfirm(unittest.TestCase):
         self.assertEqual(self.payment_repository.payments, {})
 
     def test_cancelled_reservation_cannot_be_paid(self):
-        created = self.reservations.handle_create_reservation(42, 201, 12)
-        self.reservations.handle_cancel_reservation(created["reservation_id"])
+        created = self.reservations.handle_create_reservation(self.token, 201, 12)
+        self.reservations.handle_cancel_reservation(self.token, created["reservation_id"])
 
         result = self.payments.handle_pay_reservation(created["reservation_id"], 12)
 

@@ -1,4 +1,5 @@
 import unittest
+from auth_fixtures import login_client, make_auth_service
 from payment.controller import PaymentController
 from payment.data_access import PaymentRepository
 from payment.service import PaymentService
@@ -12,23 +13,26 @@ class TestReserveThenPayThenConfirm(unittest.TestCase):
 
     def setUp(self):
         self.reservation_repository = ReservationRepository()
-        self.reservations = ReservationController(ReservationService(self.reservation_repository))
+        self.auth = make_auth_service()
+        self.reservations = ReservationController(ReservationService(self.reservation_repository), self.auth)
+        self.client1, _ = login_client(self.auth, "client1")
+        self.client2, _ = login_client(self.auth, "client2")
         self.payments = PaymentController(PaymentService(PaymentRepository()))
 
     def test_nominal_flow_reserve_pay_confirm(self):
-        created = self.reservations.handle_create_reservation(42, 201, 12)
+        created = self.reservations.handle_create_reservation(self.client1, 201, 12)
         self.assertEqual(created["status"], "pending")
 
         payment = self.payments.handle_payment("pay_%d" % created["reservation_id"], 12)
         self.assertEqual(payment["status"], "completed")
 
-        confirmed = self.reservations.handle_confirm_reservation(created["reservation_id"])
+        confirmed = self.reservations.handle_confirm_reservation(self.client1, created["reservation_id"])
         self.assertEqual(confirmed["status"], "confirmed")
         self.assertTrue(self.reservation_repository.place_is_taken(201, 12))
 
     def test_alternative_place_taken_means_no_payment_needed(self):
-        self.reservations.handle_create_reservation(1, 201, 12)
-        second = self.reservations.handle_create_reservation(2, 201, 12)
+        self.reservations.handle_create_reservation(self.client1, 201, 12)
+        second = self.reservations.handle_create_reservation(self.client2, 201, 12)
         self.assertEqual(second, {"error": "place_deja_prise"})
 
 

@@ -1,4 +1,5 @@
 import unittest
+from auth_fixtures import login_client, make_auth_service
 from film.data_access import FilmRepository
 from reservation.controller import ReservationController
 from reservation.data_access import ReservationRepository
@@ -91,7 +92,9 @@ class TestSeanceAdminIntegration(unittest.TestCase):
         service = SeanceService(seances, films, reservations)
         admin = SeanceAdminController(service)
         consult = SeanceController(service)
-        reserve = ReservationController(ReservationService(reservations))
+        auth = make_auth_service()
+        reserve = ReservationController(ReservationService(reservations), auth)
+        token, _ = login_client(auth, "client1")
 
         film = films.save("Film A", 120, "Drame")
         created = admin.handle_create_seance(ROLE_ADMIN, film["film_id"], "2026-12-12T20:00", "Salle 2", 10)
@@ -99,11 +102,11 @@ class TestSeanceAdminIntegration(unittest.TestCase):
         listed = consult.handle_list_seances(film["film_id"])
         self.assertEqual([s["seance_id"] for s in listed], [created["seance_id"]])
 
-        booking = reserve.handle_create_reservation(1, created["seance_id"], 4)
+        booking = reserve.handle_create_reservation(token, created["seance_id"], 4)
         self.assertEqual(admin.handle_delete_seance(ROLE_ADMIN, created["seance_id"]),
                          {"error": "seance_avec_reservations"})
 
-        reserve.handle_cancel_reservation(booking["reservation_id"])
+        reserve.handle_cancel_reservation(token, booking["reservation_id"])
         self.assertEqual(admin.handle_delete_seance(ROLE_ADMIN, created["seance_id"]),
                          {"deleted": created["seance_id"]})
         self.assertEqual(consult.handle_list_seances(film["film_id"]), [])

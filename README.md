@@ -22,6 +22,7 @@ RT4
 | UC4 | Annuler une réservation | #4 | `feature/UC4-annuler-reservation` | `reservation/` | `test_cancel_reservation.py` |
 | UC5 | Effectuer le paiement (UC à risque) | #5 | `feature/UC5-paiement` | `payment/` | `test_payment.py` |
 | UC6 | Gérer les séances | #6 | `feature/UC6-gerer-seances` | `seance/` | `test_seance_admin.py` |
+| US-14 | S'authentifier avant de réserver (transverse) | US-14 | `feature/US-14-authentification` | `auth/` | `test_auth.py` |
 
 Chaque UC est implémenté en trois couches : `controller.py` (point d'entrée), `service.py` (logique métier), `data_access.py` (accès aux données).
 
