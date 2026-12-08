@@ -1,4 +1,5 @@
 import unittest
+from auth_fixtures import login_client, make_auth_service
 from film.data_access import FilmRepository
 from reservation.controller import ReservationController
 from reservation.data_access import ReservationRepository
@@ -68,7 +69,9 @@ class TestSeanceIntegration(unittest.TestCase):
         reservations = ReservationRepository()
         seances = SeanceRepository()
         consult = SeanceController(SeanceService(seances, films, reservations))
-        reserve = ReservationController(ReservationService(reservations))
+        auth = make_auth_service()
+        reserve = ReservationController(ReservationService(reservations), auth)
+        token, _ = login_client(auth, "client1")
 
         film = films.save("Film A", 120, "Drame")
         seances.save(film["film_id"], "2026-12-12T20:00", "Salle 2", 5)
@@ -78,7 +81,7 @@ class TestSeanceIntegration(unittest.TestCase):
         before = consult.handle_get_places_disponibles(seance_id)["places"]
         self.assertIn(3, before)
 
-        reserve.handle_create_reservation(1, seance_id, 3)
+        reserve.handle_create_reservation(token, seance_id, 3)
 
         after = consult.handle_get_places_disponibles(seance_id)["places"]
         self.assertNotIn(3, after)
