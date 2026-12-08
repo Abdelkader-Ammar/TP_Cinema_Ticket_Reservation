@@ -10,6 +10,9 @@ class ReservationService:
         )
         return reservation
 
+    def get_reservation(self, reservation_id):
+        return self.repository.get(reservation_id)
+
     def confirm_reservation(self, reservation_id):
         reservation = self.repository.get(reservation_id)
         if not reservation:
