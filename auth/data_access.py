@@ -27,3 +27,19 @@ class UserRepository:
             if user["username"] == username:
                 return user
         return None
+
+
+class SessionRepository:
+    """Jetons de session actifs : jeton -> user_id."""
+
+    def __init__(self):
+        self.sessions = {}
+
+    def save(self, token, user_id):
+        self.sessions[token] = user_id
+
+    def get_user_id(self, token):
+        return self.sessions.get(token)
+
+    def delete(self, token):
+        return self.sessions.pop(token, None) is not None
